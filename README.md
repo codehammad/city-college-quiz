@@ -33,7 +33,7 @@ New teams use `cityteam123` as their password unless you change it in `.env` or 
 
 The browser sends a request. Express checks it and runs the right route. The route reads or saves data in MySQL. EJS uses that data to show the page. When a team submits a quiz, the server checks the answers and saves the score.
 
-Admins add campuses, one team for each campus, competitions, and questions. Teams take their assigned quizzes and see results when they are released.
+Admins can add as many campuses as the college needs, then add one team for each campus, competitions, and questions. Teams take their assigned quizzes and see results when they are released.
 
 ## Use the same data on another PC
 
