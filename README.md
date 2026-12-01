@@ -1,21 +1,21 @@
 # City College Quiz
 
-This website lets an admin make quizzes for campus teams. Teams sign in, answer questions, and see their results.
+A college quiz website. Admins manage campuses, teams, competitions and questions. Teams take quizzes and review their answers and results.
 
-## Start it with XAMPP
+## Run with Laragon
 
-1. Start **MySQL** in the XAMPP Control Panel. Open **XAMPP Shell** and go to the project folder.
-2. Make the database and add the sample campuses:
+1. Start **MySQL** in Laragon.
+2. Open Terminal in this project folder. Set up the database once:
 
    ```bat
    mysql -u root -p < database/schema.sql
    mysql -u root -p city_college_quiz < database/seed.sql
    ```
 
-   If MySQL asks for a password and you have not set one, just press Enter.
+   If your MySQL root account has no password, press Enter when asked.
 
-3. Copy `.env.example` and name the copy `.env`. Set your MySQL password there.
-4. In XAMPP Shell, run:
+3. Copy `.env.example` and name the copy `.env`. Add your MySQL password if you have one.
+4. Run these commands:
 
    ```bat
    npm install
@@ -23,26 +23,29 @@ This website lets an admin make quizzes for campus teams. Teams sign in, answer 
    npm run dev
    ```
 
-5. Open `http://localhost:3000` in your browser.
+5. Open `http://localhost:3000`.
 
-New teams use `cityteam123` as their password unless you change it in `.env` or on the team form. Bootstrap, icons, and the fonts are saved in the project, so the pages do not need internet access.
+New teams use `cityteam123` unless a different password is entered. The CSS, Bootstrap, icons and fonts are stored in this project, so the pages work without internet access.
 
-## How it works
+## How the project works
 
-**Browser → Express → MySQL → EJS page**
+**HTML page → browser JavaScript → Express API → MySQL**
 
-The browser sends a request. Express checks it and runs the right route. The route reads or saves data in MySQL. EJS uses that data to show the page. When a team submits a quiz, the server checks the answers and saves the score.
+`index.html` is the page structure. `app.js` handles clicks, forms and page updates. It asks the Express server for data. `routes/api.js` checks the request and reads or saves information through `config/db.js`. MySQL stores accounts, campuses, teams, quizzes and results.
 
-Admins can add as many campuses as the college needs, then add one team for each campus, competitions, and questions. Teams take their assigned quizzes and see results when they are released.
+Admins can add any number of campuses. Each campus can have one team. Teams only see competitions assigned to them. A submitted result is saved in MySQL, and answer review shows the team's selected answers beside the correct answers.
 
-## Use the same data on another PC
+## Main files
 
-On the old PC, use phpMyAdmin to export the `city_college_quiz` database as an `.sql` file. On the new PC, start MySQL, create a database named `city_college_quiz`, and import that file in phpMyAdmin. This copies your teams, quizzes, and results too.
+- `server.js` — starts the website and sessions.
+- `public/index.html` — the HTML page.
+- `public/js/app.js` — browser actions and screen updates.
+- `public/css/style.css` — existing page design.
+- `routes/api.js` — login, campus, team, quiz and results requests.
+- `config/db.js` — MySQL connection.
+- `database/schema.sql` — database tables.
+- `database/seed.sql` — sample campuses.
 
-## Where files are
+## Copy the saved data to another PC
 
-- `server.js` starts the app.
-- `routes/` contains the code for each part of the app.
-- `views/` contains the page designs.
-- `public/` contains styles, browser code, fonts, and libraries.
-- `database/` contains database setup files.
+In phpMyAdmin, export the `city_college_quiz` database on the old PC. On the new PC, start MySQL and import that `.sql` file in phpMyAdmin. Then set up the project using the steps above.
