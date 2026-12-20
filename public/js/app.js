@@ -95,9 +95,7 @@ function shell(title, active, body) {
     ["My Results", "#results", "fa-chart-simple"],
   ];
   const links = currentUser.role === "admin" ? adminLinks : teamLinks;
-  const avatar = currentUser.profilePhoto
-    ? `<img src="${escapeHtml(currentUser.profilePhoto)}" alt="">`
-    : escapeHtml((currentUser.name || "A").slice(0, 1).toUpperCase());
+  const avatar = escapeHtml((currentUser.name || "A").slice(0, 1).toUpperCase());
   root.innerHTML = `
     <div class="app-shell">
       <aside class="sidebar">
@@ -214,9 +212,6 @@ async function loadTeams() {
 async function loadSettings() {
   const data = await api("/settings");
   const account = data.account;
-  const preview = account.profile_photo
-    ? `<img src="${escapeHtml(account.profile_photo)}" alt="Current profile photo">`
-    : `<span><i class="fa-regular fa-user"></i></span>`;
   const details =
     account.role === "admin"
       ? `<form id="admin-profile-form"><label class="form-label" for="full_name">Display name</label><input id="full_name" class="form-control" name="name" value="${escapeHtml(account.name)}" minlength="2" maxlength="120" required><button class="btn btn-primary mt-3">Save profile</button></form>`
@@ -224,7 +219,7 @@ async function loadSettings() {
   shell(
     "Settings",
     "Settings",
-    `<div class="settings-grid"><section class="panel settings-card"><div class="settings-heading"><span class="settings-icon"><i class="fa-regular fa-user"></i></span><div><h3>Account profile</h3><small>Your account details</small></div></div><div class="profile-photo-section"><div class="profile-photo-preview" id="photo-preview">${preview}</div><form id="profile-photo-form"><label class="form-label" for="profile_photo">Profile photo</label><input id="profile_photo" class="form-control" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" required><small class="settings-help">JPG, PNG, or WebP. Maximum size: 4 MB.</small><div id="photo-message" class="profile-photo-message" aria-live="polite"></div><button class="btn btn-primary mt-2"><i class="fa-solid fa-upload me-2"></i>Upload photo</button></form></div><div class="account-details"><div><span>Username</span><b>${escapeHtml(account.username)}</b></div>${details}</div></section></div>`,
+    `<div class="settings-grid"><section class="panel settings-card"><div class="settings-heading"><span class="settings-icon"><i class="fa-regular fa-user"></i></span><div><h3>Account profile</h3><small>Your account details</small></div></div><div class="account-details"><div><span>Username</span><b>${escapeHtml(account.username)}</b></div>${details}</div></section></div>`,
   );
 }
 async function loadCompetitions() {
@@ -392,15 +387,6 @@ function openEditModal(title, id, type, fields) {
     document.getElementById("edit-modal"),
   ).show();
 }
-function readFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Could not read the image file."));
-    reader.readAsDataURL(file);
-  });
-}
-
 root.addEventListener("click", async (event) => {
   const roleButton = event.target.closest("[data-role]");
   if (roleButton) {
@@ -675,20 +661,6 @@ root.addEventListener("submit", async (event) => {
       pendingNotice = result.message;
       return loadSettings();
     }
-    if (form.id === "profile-photo-form") {
-      const file = form.elements.profile_photo.files[0];
-      if (!file) throw new Error("Choose an image first.");
-      if (file.size > 4 * 1024 * 1024)
-        throw new Error("Image must be smaller than 4 MB.");
-      showNotice("Uploading photo…");
-      const result = await api("/settings/photo", {
-        method: "POST",
-        body: JSON.stringify({ photoData: await readFile(file) }),
-      });
-      currentUser.profilePhoto = result.profilePhoto;
-      pendingNotice = result.message;
-      return loadSettings();
-    }
   } catch (error) {
     if (form.id === "edit-record-form") {
       form.querySelector(".modal-body").insertAdjacentHTML(
@@ -707,14 +679,6 @@ root.addEventListener("submit", async (event) => {
 root.addEventListener("change", async (event) => {
   if (event.target.id === "result-filter")
     return loadResults(event.target.value);
-  if (event.target.id === "profile_photo") {
-    const file = event.target.files[0];
-    if (file) {
-      const preview = document.getElementById("photo-preview");
-      preview.innerHTML = `<img src="${await readFile(file)}" alt="Selected profile photo">`;
-    }
-    return;
-  }
   if (event.target.name === "answer" && quiz) {
     const question = quiz.questions[quizIndex],
       optionId = Number(event.target.value);

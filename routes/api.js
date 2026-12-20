@@ -1,8 +1,5 @@
 // The app's data routes. The browser sends simple requests here; this file reads and saves MySQL data.
 const express = require("express");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const db = require("../config/db");
@@ -62,12 +59,12 @@ router.post("/login", loginLimit, async (req, res, next) => {
     let rows;
     if (role === "admin") {
       [rows] = await db.execute(
-        "SELECT id,username,password_hash AS hash,full_name AS name,profile_photo FROM admins WHERE username=? AND is_active=1",
+        "SELECT id,username,password_hash AS hash,full_name AS name FROM admins WHERE username=? AND is_active=1",
         [username],
       );
     } else {
       [rows] = await db.execute(
-        "SELECT t.id,t.username,t.password_hash AS hash,t.team_name AS name,t.campus_id,t.profile_photo,c.name AS campus FROM teams t JOIN campuses c ON c.id=t.campus_id WHERE t.username=? AND t.is_active=1 AND c.is_active=1",
+        "SELECT t.id,t.username,t.password_hash AS hash,t.team_name AS name,t.campus_id,c.name AS campus FROM teams t JOIN campuses c ON c.id=t.campus_id WHERE t.username=? AND t.is_active=1 AND c.is_active=1",
         [username],
       );
     }
@@ -83,7 +80,6 @@ router.post("/login", loginLimit, async (req, res, next) => {
         role,
         campusId: account.campus_id,
         campus: account.campus,
-        profilePhoto: account.profile_photo,
       };
       req.session.save((saveError) =>
         saveError ? next(saveError) : res.json({ user: req.session.user }),
@@ -105,13 +101,13 @@ router.get("/settings", signedIn, async (req, res, next) => {
     const user = req.session.user;
     if (user.role === "admin") {
       const [[account]] = await db.execute(
-        "SELECT username,full_name AS name,profile_photo FROM admins WHERE id=?",
+        "SELECT username,full_name AS name FROM admins WHERE id=?",
         [user.id],
       );
       return res.json({ account: { ...account, role: user.role } });
     }
     const [[account]] = await db.execute(
-      "SELECT t.username,t.team_name AS name,t.profile_photo,c.name AS campus FROM teams t JOIN campuses c ON c.id=t.campus_id WHERE t.id=?",
+      "SELECT t.username,t.team_name AS name,c.name AS campus FROM teams t JOIN campuses c ON c.id=t.campus_id WHERE t.id=?",
       [user.id],
     );
     res.json({ account: { ...account, role: user.role } });
@@ -130,44 +126,6 @@ router.post("/settings/profile", adminOnly, async (req, res) => {
     ]);
     req.session.user.name = name;
     res.json({ message: "Profile updated." });
-  } catch (error) {
-    fail(res, error);
-  }
-});
-router.post("/settings/photo", signedIn, async (req, res) => {
-  try {
-    const match = String(req.body.photoData || "").match(
-      /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/,
-    );
-    if (!match) throw new Error("Choose a JPG, PNG, or WebP image.");
-    const image = Buffer.from(match[2], "base64");
-    if (!image.length || image.length > 4 * 1024 * 1024)
-      throw new Error("Image must be smaller than 4 MB.");
-    const type = match[1];
-    const validImage =
-      (type === "jpeg" && image[0] === 0xff && image[1] === 0xd8) ||
-      (type === "png" && image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
-      (type === "webp" && image.toString("ascii", 0, 4) === "RIFF" && image.toString("ascii", 8, 12) === "WEBP");
-    if (!validImage) throw new Error("That file is not a valid image.");
-    const extension = type === "jpeg" ? "jpg" : type;
-    const filename = `${crypto.randomUUID()}.${extension}`;
-    const folder = path.join(__dirname, "..", "public", "uploads", "profiles");
-    await fs.promises.mkdir(folder, { recursive: true });
-    await fs.promises.writeFile(path.join(folder, filename), image);
-    const photoUrl = `/uploads/profiles/${filename}`;
-    const table = req.session.user.role === "admin" ? "admins" : "teams";
-    await db.execute(`UPDATE ${table} SET profile_photo=? WHERE id=?`, [
-      photoUrl,
-      req.session.user.id,
-    ]);
-    const oldPhoto = req.session.user.profilePhoto;
-    req.session.user.profilePhoto = photoUrl;
-    if (oldPhoto && oldPhoto.startsWith("/uploads/profiles/")) {
-      await fs.promises
-        .unlink(path.join(folder, path.basename(oldPhoto)))
-        .catch(() => {});
-    }
-    res.json({ message: "Profile photo saved.", profilePhoto: photoUrl });
   } catch (error) {
     fail(res, error);
   }
